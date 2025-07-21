@@ -333,23 +333,38 @@ class PACS(MultipleEnvironmentImageFolder):
 
 
 class SceneDatasets_Environment(Dataset):
-    def __init__(self, split_npy, transform=None):
+    def __init__(self, split_npy, n_classes, transform=None):
         self.transform = transform
         self.samples = []
-        self.classes = {
-            'bathroom': 0,
-            'bedroom': 1,
-            'childs_room': 2,
-            'classroom': 3,
-            'dressing_room': 4,
-            'living_room': 5,
-            'studio': 6,
-            'swimming_pool': 7
-        }
+        if n_classes == 2:
+            self.classes = {
+                'bedroom': 0,
+                'childs_room': 1,
+            }
+        elif n_classes == 8:
+            self.classes = {
+                'bathroom': 0,
+                'bedroom': 1,
+                'childs_room': 2,
+                'classroom': 3,
+                'dressing_room': 4,
+                'living_room': 5,
+                'studio': 6,
+                'swimming_pool': 7
+            }
+        elif n_classes == 4:
+            self.classes = {
+                'bathroom': 0,
+                'bedroom': 1,
+                'childs_room': 2,
+                'living_room': 3,
+            }
         reader = np.load(split_npy)
         for [img_path, label] in reader:
-#             self.samples.append((img_path, self.classes[label]))
-            self.samples.append((img_path, int(label)))
+            if label in self.classes.keys():
+                self.samples.append((img_path, self.classes[label]))
+            else:
+                self.samples.append((img_path, int(label)))
 
     def __len__(self):
         return len(self.samples)
@@ -357,7 +372,7 @@ class SceneDatasets_Environment(Dataset):
     def __getitem__(self, index):
         img_path, label = self.samples[index]
         image = Image.open(img_path).convert('RGB')
-        if self.transform:
+        if self.transform :
             image = self.transform(image)
         label = torch.tensor(label)
         return image, label
@@ -365,16 +380,25 @@ class SceneDatasets_Environment(Dataset):
 
 class SceneDatasets(MultipleDomainDataset):
     CHECKPOINT_FREQ = 300
-    #ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
-    #BASEFOLDERS = ["Imagenet_8", "MIT_Indoors_8", "SUN397_8"]
-    #ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "ImageNet8_samples_paths_and_labels"]
-    #BASEFOLDERS = ["MIT_Indoors_8", "Imagenet_8"]
-#     ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "SUN397_Indoors_samples_split_seed42"]
-#     BASEFOLDERS = ["Imagenet_8", "SUN397_8"]
+    
+#    BASEFOLDERS = ["dataset_dollarstreet", "MIT_Indoors_8"]
+#    ENVIRONMENTS = ["dollarstreet4_fullpath_labels_fixed", "mit4_fullpath_labels"]
+    
+#     BASEFOLDERS = ["MIT_Indoors_8", "SUN397_8"]
+#     ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
 
-    BASEFOLDERS = ["places8_train", "places8_test"] #index 0 : treino | index 1: test
-#    ENVIRONMENTS = ["ood_train_domino","test_domino"]
-    ENVIRONMENTS = ["dataset0.7_DRO_group1_2classes", "test_creager_0.7_2classes"]
+#     BASEFOLDERS = ["Imagenet_8", "SUN397_8"]
+#     ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "SUN397_Indoors_samples_split_seed42"]
+#     ENVIRONMENTS = ["ood_train_domino","test_domino"]
+#     ENVIRONMENTS = ["dataset0.7_DRO_group1_2classes", "test_creager_0.7_2classes"]
+
+    BASEFOLDERS = ["places8_sun-mit_train/run5", "places8_sun-mit_test/run5"] #index 0 : treino | index 1: test
+#    ENVIRONMENTS = ["train_creager_0.6","test_creager_0.6"]
+#    ENVIRONMENTS = ["train_creager_0.7","test_creager_0.7"]
+#    ENVIRONMENTS = ["train_creager_0.8","test_creager_0.8"]
+    ENVIRONMENTS = ["train_creager_0.9","test_creager_0.9"]
+
+    
     
     def __init__(self, root, test_envs, hparams):
         super().__init__()
@@ -382,8 +406,9 @@ class SceneDatasets(MultipleDomainDataset):
         transform = get_transform()
         augment_scheme = hparams.get('data_augmentation_scheme', 'default')
         augment_transform = get_augment_transform(augment_scheme)
-
+        print(root)
         self.datasets = []
+        self.num_classes = 8
         for i, env_name in enumerate(self.ENVIRONMENTS):
             if hparams['data_augmentation'] and (i not in test_envs):
                 env_transform = augment_transform
@@ -392,12 +417,12 @@ class SceneDatasets(MultipleDomainDataset):
             split_npy = Path(root, self.BASEFOLDERS[i],
                              f'{env_name}.npy')
             dataset = SceneDatasets_Environment(
-                split_npy,
+                split_npy, self.num_classes,
                 env_transform)
             self.datasets.append(dataset)
 
         self.input_shape = (3, 224, 224,)
-        self.num_classes = 8
+        
 
 
 class SceneDatasetsFolder(MultipleEnvironmentImageFolder):
