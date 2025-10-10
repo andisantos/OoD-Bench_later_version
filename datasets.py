@@ -360,11 +360,19 @@ class SceneDatasets_Environment(Dataset):
                 'living_room': 3,
             }
         reader = np.load(split_npy)
-        for [img_path, label] in reader:
-            if label in self.classes.keys():
-                self.samples.append((img_path, self.classes[label]))
-            else:
-                self.samples.append((img_path, int(label)))
+        if "test" not in str(split_npy):
+            #for [img_path, label, _] in reader:
+            for [img_path, label] in reader:
+                if label in self.classes.keys():
+                    self.samples.append((img_path, self.classes[label]))
+                else:
+                    self.samples.append((img_path, int(label)))
+        else:
+            for [img_path, label] in reader:
+                if label in self.classes.keys():
+                    self.samples.append((img_path, self.classes[label]))
+                else:
+                    self.samples.append((img_path, int(label)))
 
     def __len__(self):
         return len(self.samples)
@@ -384,21 +392,24 @@ class SceneDatasets(MultipleDomainDataset):
 #    BASEFOLDERS = ["dataset_dollarstreet", "MIT_Indoors_8"]
 #    ENVIRONMENTS = ["dollarstreet4_fullpath_labels_fixed", "mit4_fullpath_labels"]
     
-#     BASEFOLDERS = ["MIT_Indoors_8", "SUN397_8"]
-#     ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
+    BASEFOLDERS = ["MIT_Indoors_8", "SUN397_8"]
+    ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
 
 #     BASEFOLDERS = ["Imagenet_8", "SUN397_8"]
 #     ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "SUN397_Indoors_samples_split_seed42"]
-#     ENVIRONMENTS = ["ood_train_domino","test_domino"]
-#     ENVIRONMENTS = ["dataset0.7_DRO_group1_2classes", "test_creager_0.7_2classes"]
 
-    BASEFOLDERS = ["places8_sun-mit_train/run5", "places8_sun-mit_test/run5"] #index 0 : treino | index 1: test
+#     ENVIRONMENTS = ["ood_train_domino", "test_domino"]
+#     ENVIRONMENTS = ["dataset0.7_DRO_group1_2classes", "test_creager_0.7_2classes"]
+    
+    #run = "run5"
+    #BASEFOLDERS = [f"places2_domino_train/{run}", f"places2_domino_test/{run}"] #index 0 : treino | index 1: test
 #    ENVIRONMENTS = ["train_creager_0.6","test_creager_0.6"]
 #    ENVIRONMENTS = ["train_creager_0.7","test_creager_0.7"]
-#    ENVIRONMENTS = ["train_creager_0.8","test_creager_0.8"]
-    ENVIRONMENTS = ["train_creager_0.9","test_creager_0.9"]
-
     
+#    ENVIRONMENTS = [f"places2_DOMINO_DRO_group0-{run}",f"places2_DOMINO_DRO_test-{run}"]
+#    ENVIRONMENTS = [f"places2_DOMINO_DRO_group01-{run}",f"places2_DOMINO_DRO_test-{run}"]
+#    ENVIRONMENTS = [f"places2_DOMINO_DRO_group1-{run}",f"places2_DOMINO_DRO_test-{run}"]
+
     
     def __init__(self, root, test_envs, hparams):
         super().__init__()
@@ -422,7 +433,6 @@ class SceneDatasets(MultipleDomainDataset):
             self.datasets.append(dataset)
 
         self.input_shape = (3, 224, 224,)
-        
 
 
 class SceneDatasetsFolder(MultipleEnvironmentImageFolder):
