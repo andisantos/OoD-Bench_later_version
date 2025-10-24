@@ -392,11 +392,11 @@ class SceneDatasets(MultipleDomainDataset):
 #    BASEFOLDERS = ["dataset_dollarstreet", "MIT_Indoors_8"]
 #    ENVIRONMENTS = ["dollarstreet4_fullpath_labels_fixed", "mit4_fullpath_labels"]
     
-    BASEFOLDERS = ["MIT_Indoors_8", "SUN397_8"]
-    ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
+#    BASEFOLDERS = ["MIT_Indoors_8", "SUN397_8"]
+#    ENVIRONMENTS = ["MIT_Indoors_samples_paths_and_labels_complete", "SUN397_Indoors_samples_split_seed42"]
 
-#     BASEFOLDERS = ["Imagenet_8", "SUN397_8"]
-#     ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "SUN397_Indoors_samples_split_seed42"]
+    BASEFOLDERS = ["Imagenet_8", "SUN397_8"]
+    ENVIRONMENTS = ["ImageNet8_samples_paths_and_labels", "SUN397_Indoors_samples_split_seed42"]
 
 #     ENVIRONMENTS = ["ood_train_domino", "test_domino"]
 #     ENVIRONMENTS = ["dataset0.7_DRO_group1_2classes", "test_creager_0.7_2classes"]
