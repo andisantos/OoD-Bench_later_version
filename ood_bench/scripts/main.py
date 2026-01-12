@@ -14,6 +14,7 @@ import numpy as np
 
 from ood_bench import config, utils
         
+        
 class Trial(utils.Task):
     def __init__(self, subprocess_args: Tuple[dict, dict, dict], output_root: str,
                  visible_devices: Sequence[str], skip_quant: bool = False,
@@ -28,8 +29,6 @@ class Trial(utils.Task):
         
     def start(self, worker_index: int) -> None:
         start_time = time.time()
-        print(worker_index)
-        print("--------------------")
         devices = self.visible_devices[worker_index]
         self.output_dir.mkdir(parents=True, exist_ok=True)
         if self.redirect_stdout_and_stderr:
@@ -110,9 +109,6 @@ def calibrate(args: argparse.Namespace, calib_subarg_names: Iterable[str]) -> No
 
 if __name__ == '__main__':
     args, parser = config.parse_argument(Path(__file__).name)
-    print("\n*****")
-    print(args)
-    print("*****")
     subarg_name_groups = []
     for group in parser._action_groups:
         if group.title not in ('positional arguments', 'optional arguments'):
@@ -151,8 +147,8 @@ if __name__ == '__main__':
             print(f'trial {i+1}/{len(trials)} starts')
             trial.start(0)
     
-    args_dict = {'output_dirs': args.output_dir}
-    cmd = utils.compose_command('ood_bench.scripts.summarize', args_dict, None)
-    print('executing command:', cmd)
-    subprocess.run(cmd, shell=True, check=True)
-
+    if not args.skip_quant:
+        args_dict = {'output_dirs': args.output_dir}
+        cmd = utils.compose_command('ood_bench.scripts.summarize', args_dict, None)
+        print('executing command:', cmd)
+        subprocess.run(cmd, shell=True, check=True)

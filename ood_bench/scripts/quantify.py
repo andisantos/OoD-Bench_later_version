@@ -13,42 +13,25 @@ from scipy.stats import gaussian_kde
 from ood_bench import config, utils
 
 
-class gaussian_kde_(gaussian_kde):
-    """ A gaussian kde that is friendly to small samples. """
-    def _compute_covariance(self) -> None:
-        """Computes the covariance matrix for each Gaussian kernel using
-        covariance_factor().
-        """
-        self.factor = self.covariance_factor()
-        # Cache covariance and inverse covariance of the data
-        if not hasattr(self, '_data_inv_cov'):
-            self._data_covariance = np.atleast_2d(
-                np.cov(self.dataset, rowvar=1, bias=False, aweights=self.weights))
-            w, v = np.linalg.eigh(self._data_covariance)
-            # Set near-zero eigenvalues to a small number, avoiding singular covariance
-            # matrices when the sample do not span the whole feature space
-            w[np.where(abs(w) < 1e-9)[0]] = 0.01
-            self._data_inv_cov = np.linalg.inv(v @ np.diag(w) @ v.T)
-
-        self.covariance = self._data_covariance * self.factor**2
-        self.inv_cov = self._data_inv_cov / self.factor**2
-
-
 def compute_div(p: Sequence[float], q: Sequence[float], probs: Sequence[int],
-                eps_div: float) -> float:
+                eps_div: float, legacy_mode: bool = False) -> float:
     if not len(p) == len(q) == len(probs):
         raise ValueError
     div = 0
     for i in range(len(probs)):
         if p[i] < eps_div or q[i] < eps_div:
-            div += abs(p[i] - q[i]) / probs[i]
+            if legacy_mode:
+                div += abs(p[i] - q[i]) / probs[i]
+            else:
+                div += (np.sqrt(p[i]) - np.sqrt(q[i])) ** 2 / probs[i]
     div /= len(probs) * 2
     return div
 
 
 def compute_cor(y_p: np.ndarray, z_p: np.ndarray, y_q: np.ndarray, z_q: np.ndarray,
                 p: Sequence[float], q: Sequence[float], probs: Sequence[int],
-                points: np.ndarray, eps_cor: float, strict: bool = False) -> float:
+                points: np.ndarray, eps_cor: float, strict: bool = False,
+                legacy_mode: bool = False) -> float:
     if not len(p) == len(q) == len(probs):
         raise ValueError
     y_p_unique, y_q_unique = map(np.unique, (y_p, y_q))
@@ -67,8 +50,8 @@ def compute_cor(y_p: np.ndarray, z_p: np.ndarray, y_q: np.ndarray, z_q: np.ndarr
             raise ValueError(f'Number of datapoints mismatch (y={y}): '
                              f'{indices_p.shape} != {indices_q.shape}')
         try:
-            kde_p = gaussian_kde_(z_p[indices_p].T)
-            kde_q = gaussian_kde_(z_q[indices_q].T)
+            kde_p = gaussian_kde(z_p[indices_p].T)
+            kde_q = gaussian_kde(z_q[indices_q].T)
             p_given_y = kde_p(points)
             q_given_y = kde_q(points)
         except (np.linalg.LinAlgError, ValueError) as exception:
@@ -83,8 +66,15 @@ def compute_cor(y_p: np.ndarray, z_p: np.ndarray, y_q: np.ndarray, z_q: np.ndarr
         
         for j in range(len(probs)):
             if p[j] > eps_cor and q[j] > eps_cor:
-                integrand = abs(p_given_y[j] * np.sqrt(q[j] / p[j])
-                              - q_given_y[j] * np.sqrt(p[j] / q[j]))
+                if legacy_mode:
+                    integrand = abs(p_given_y[j] * np.sqrt(q[j]) / np.sqrt(p[j])
+                                  - q_given_y[j] * np.sqrt(p[j]) / np.sqrt(q[j]))
+                else:
+                    integrand = (
+                        p_given_y[j] * np.sqrt(q[j]) / np.sqrt(p[j])
+                      + q_given_y[j] * np.sqrt(p[j]) / np.sqrt(q[j])
+                      - 2 * np.sqrt(p_given_y[j]) * np.sqrt(q_given_y[j])
+                    )
                 cor_j = integrand / probs[j]
             else:
                 integrand = cor_j = 0
@@ -100,9 +90,6 @@ if __name__ == '__main__':
     args, _ = config.parse_argument(Path(__file__).name)
     random.seed(args.seed)
     np.random.seed(args.seed)
-    print("\n*****")
-    print(args)
-    print("*****")
     
     save_dir = Path(args.output_dir or args.feature_dir)
     save_dir.mkdir(parents=True, exist_ok=True)
@@ -141,7 +128,7 @@ if __name__ == '__main__':
 
     if args.mode in ('both', 'div'):
         print('computing diversity shift')
-        div = compute_div(p, q, probs, args.eps_div)
+        div = compute_div(p, q, probs, args.eps_div, legacy_mode=args.legacy_mode)
         if np.isnan(div) or np.isinf(div):
             raise RuntimeError
         print(f'div: {div}')
@@ -151,7 +138,7 @@ if __name__ == '__main__':
     if args.mode in ('both', 'cor'):
         print('computing correlation shift')
         cor = compute_cor(y_p, z_p, y_q, z_q, p, q, probs, points, args.eps_cor,
-                          strict=args.strict)
+                          strict=args.strict, legacy_mode=args.legacy_mode)
         if np.isnan(cor) or np.isinf(cor):
             raise RuntimeError
         print(f'cor: {cor}')
