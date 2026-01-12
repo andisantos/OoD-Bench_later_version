@@ -61,6 +61,7 @@ def add_training_arguments(parser: ParserOrGroup, export: bool = False) -> None:
                              'zoo (if available) by passing "auto"')
     parser.add_argument('--dim_z', type=int, default=8, help='dimension of the feature '
                         'space in which feature densities are estimated')
+    parser.add_argument('--freeze_backbone', action='store_true')
     
     # Optimization hyperparameters
     # Environment classifiers are trained with SGD and Stochastic Weight Averaging (SWA)
@@ -95,8 +96,7 @@ def add_feature_extr_arguments(parser: ParserOrGroup, export: bool = False) -> N
         parser.add_argument('--seed', type=int)
 
         parser.add_argument('--data_dir', type=str)
-        # parser.add_argument('--dataset', type=str, choices=DATASETS)
-        parser.add_argument('--dataset', type=str, choices="ColoredMNIST_IRM")
+        parser.add_argument('--dataset', type=str, choices=DATASETS)
         parser.add_argument('--envs_p', type=int, nargs='+')
         parser.add_argument('--envs_q', type=int, nargs='+')
         parser.add_argument('--holdout_fraction', type=float)
@@ -123,7 +123,7 @@ def add_quant_arguments(parser: ParserOrGroup, export: bool = False) -> None:
         
     parser.add_argument('--mode', type=str, choices=['both', 'div', 'cor'],
                         default='both', help='quantify both kinds of shift or either '
-                       'one of them')
+                        'one of them')
     parser.add_argument('--eps_div', type=float, default=1e-12,
                         help='epsilon threshold for estimating diversity shift')
     parser.add_argument('--eps_cor', type=float, default=5e-4,
@@ -132,6 +132,8 @@ def add_quant_arguments(parser: ParserOrGroup, export: bool = False) -> None:
                         help='sample size of importance sampling')
     parser.add_argument('--strict', action='store_true', help='raise error when KDE '
                         'fails for insufficient sample')
+    parser.add_argument('--legacy_mode', action='store_true', help='use the original '
+                        'ood-bench quantification formulas')
 
     
 def add_calib_arguments(parser: ParserOrGroup, export: bool = False) -> None:
